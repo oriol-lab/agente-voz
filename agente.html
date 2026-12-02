@@ -9,7 +9,7 @@
   header { background: #2C1810; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.05rem; }
   #cfg-btn { background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer; }
   #setup-box { background: #FFF3E0; border-bottom: 1px solid #FFB74D; padding: 12px 16px; display: none; flex-direction: column; gap: 8px; font-size: 0.85rem; }
-  #setup-box input { padding: 10px; border: 1px solid #E8DDD0; border-radius: 8px; font-size: 0.85rem; width: 100%; box-sizing: border-box; }
+  #setup-box input, #setup-box select { padding: 10px; border: 1px solid #E8DDD0; border-radius: 8px; font-size: 0.85rem; width: 100%; box-sizing: border-box; background: #fff; }
   #setup-box button { background: #C4622D; color: #fff; border: none; border-radius: 8px; padding: 10px; font-weight: bold; cursor: pointer; }
   #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   .msg { max-width: 85%; padding: 12px 15px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; }
@@ -25,13 +25,15 @@
 <body>
 <header>
   <span>🎙️ Agente Voz UNICS</span>
-  <button id="cfg-btn" onclick="mostrarConfig()">⚙️ Enlace</button>
+  <button id="cfg-btn" onclick="mostrarConfig()">⚙️ Ajustes</button>
 </header>
 
 <div id="setup-box">
-  <b>🔗 Pega aquí tu URL de Apps Script (termina en /exec):</b>
+  <b>🔗 URL de Apps Script (/exec):</b>
   <input type="url" id="url-input" placeholder="https://script.google.com/macros/s/.../exec">
-  <button onclick="guardarUrl()">Guardar y conectar</button>
+  <b>🗣️ Voz en español:</b>
+  <select id="voice-select"></select>
+  <button onclick="guardarConfig()">Guardar ajustes</button>
 </div>
 
 <div id="chat">
@@ -45,25 +47,71 @@
 
 <script>
 let urlCRM = localStorage.getItem('UNICS_CRM_URL') || "";
+let vozGuardada = localStorage.getItem('UNICS_CRM_VOICE') || "";
+let vocesEs = [];
 let historial = [], rec = null, activo = false;
 
 if (!urlCRM) {
   document.getElementById('setup-box').style.display = 'flex';
 }
 
+function cargarVoces() {
+  if (!('speechSynthesis' in window)) return;
+  const todas = window.speechSynthesis.getVoices();
+  vocesEs = todas.filter(v => v.lang && v.lang.toLowerCase().startsWith('es'));
+  const sel = document.getElementById('voice-select');
+  sel.innerHTML = '';
+
+  // Priorizar voces naturales/neuronales gratuitas
+  vocesEs.sort((a, b) => {
+    const score = (v) => {
+      const n = v.name.toLowerCase();
+      if (n.includes('natural') || n.includes('neural')) return 5;
+      if (n.includes('google español')) return 4;
+      if (n.includes('enhanced') || n.includes('mejorada') || n.includes('premium')) return 4;
+      if (n.includes('mónica') || n.includes('monica') || n.includes('marisol') || n.includes('jorge') || n.includes('lucia')) return 3;
+      if (v.lang.toLowerCase() === 'es-es') return 2;
+      return 1;
+    };
+    return score(b) - score(a);
+  });
+
+  vocesEs.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = v.name + ' (' + v.lang + ')';
+    sel.appendChild(opt);
+  });
+
+  if (vozGuardada && vocesEs.some(v => v.name === vozGuardada)) {
+    sel.value = vozGuardada;
+  } else if (vocesEs.length > 0) {
+    sel.value = vocesEs[0].name;
+    vozGuardada = vocesEs[0].name;
+  }
+}
+
+if ('speechSynthesis' in window) {
+  cargarVoces();
+  window.speechSynthesis.onvoiceschanged = cargarVoces;
+}
+
 function mostrarConfig() {
   const box = document.getElementById('setup-box');
   document.getElementById('url-input').value = urlCRM;
+  cargarVoces();
   box.style.display = (box.style.display === 'flex') ? 'none' : 'flex';
 }
 
-function guardarUrl() {
+function guardarConfig() {
   const val = document.getElementById('url-input').value.trim();
   if (!val.startsWith('http')) return alert("Pega una URL válida que empiece por https://");
   urlCRM = val;
+  vozGuardada = document.getElementById('voice-select').value;
   localStorage.setItem('UNICS_CRM_URL', val);
+  localStorage.setItem('UNICS_CRM_VOICE', vozGuardada);
   document.getElementById('setup-box').style.display = 'none';
-  pintar("✅ Enlace guardado. ¡Ya puedes tocar el micrófono y hablarme!", 'ai');
+  pintar("✅ Ajustes guardados. ¡Prueba a hablarme ahora!", 'ai');
 }
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -111,7 +159,10 @@ async function enviar(texto) {
     if (historial.length > 10) historial = historial.slice(-10);
 
     const voz = new SpeechSynthesisUtterance(resp.replace(/[*#_`]/g, ''));
-    voz.lang = 'es-ES'; voz.rate = 1.03;
+    const elegida = vocesEs.find(v => v.name === vozGuardada) || vocesEs[0];
+    if (elegida) voz.voice = elegida;
+    voz.lang = elegida ? elegida.lang : 'es-ES';
+    voz.rate = 1.02;
     voz.onstart = () => document.getElementById('estado').innerText = '🔊 Hablando...';
     voz.onend = () => document.getElementById('estado').innerText = 'Toca 🎙️ para hablar';
     window.speechSynthesis.speak(voz);
