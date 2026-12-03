@@ -6,9 +6,9 @@
 <title>Agente Voz UNICS</title>
 <style>
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #FAF7F2; color: #2C1810; display: flex; flex-direction: column; height: 100dvh; }
-  header { background: #2C1810; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.05rem; }
+  header { background: #2C1810; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1rem; }
   .header-actions { display: flex; gap: 8px; align-items: center; }
-  .hdr-btn { background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer; }
+  .hdr-btn { background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; cursor: pointer; }
   .hdr-btn.active { background: #2E7D32; color: #fff; }
   #setup-box { background: #FFF3E0; border-bottom: 1px solid #FFB74D; padding: 12px 16px; display: none; flex-direction: column; gap: 8px; font-size: 0.85rem; }
   #setup-box input, #setup-box select { padding: 10px; border: 1px solid #E8DDD0; border-radius: 8px; font-size: 0.85rem; width: 100%; box-sizing: border-box; background: #fff; }
@@ -17,23 +17,23 @@
   .msg { max-width: 85%; padding: 12px 15px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; white-space: pre-wrap; }
   .ai { background: #fff; border: 1px solid #E8DDD0; align-self: flex-start; border-bottom-left-radius: 4px; }
   .me { background: #C4622D; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
-  #estado { text-align: center; font-size: 0.85rem; color: #C4622D; font-weight: bold; padding: 6px 12px; min-height: 24px; }
-  #text-bar { background: #FAF7F2; border-top: 1px solid #E8DDD0; padding: 10px 14px; display: flex; gap: 8px; align-items: center; }
-  #txt-input { flex: 1; padding: 11px 14px; border: 1px solid #D8C9B8; border-radius: 22px; font-size: 0.95rem; background: #fff; color: #2C1810; outline: none; }
+  #estado { text-align: center; font-size: 0.82rem; color: #C4622D; font-weight: bold; padding: 6px 12px; min-height: 22px; }
+  #text-bar { background: #FAF7F2; border-top: 1px solid #E8DDD0; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-end; }
+  #txt-input { flex: 1; padding: 10px 14px; border: 1px solid #D8C9B8; border-radius: 18px; font-size: 0.95rem; font-family: inherit; background: #fff; color: #2C1810; outline: none; resize: none; max-height: 110px; line-height: 1.35; }
   #txt-input:focus { border-color: #C4622D; }
-  #send-btn { background: #2C1810; color: #fff; border: none; border-radius: 22px; padding: 11px 16px; font-weight: bold; font-size: 0.9rem; cursor: pointer; }
-  footer { background: #fff; border-top: 1px solid #E8DDD0; padding: 14px 16px; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
-  #mic { width: 70px; height: 70px; border-radius: 50%; border: none; background: #C4622D; color: #fff; font-size: 1.9rem; cursor: pointer; box-shadow: 0 4px 14px rgba(196,98,45,0.4); transition: transform 0.15s, background 0.15s; }
+  #send-btn { background: #2C1810; color: #fff; border: none; border-radius: 22px; padding: 11px 16px; font-weight: bold; font-size: 0.92rem; cursor: pointer; white-space: nowrap; }
+  footer { background: #fff; border-top: 1px solid #E8DDD0; padding: 12px 16px; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #mic { width: 68px; height: 68px; border-radius: 50%; border: none; background: #C4622D; color: #fff; font-size: 1.85rem; cursor: pointer; box-shadow: 0 4px 14px rgba(196,98,45,0.4); transition: transform 0.15s, background 0.15s; }
   #mic.on { background: #D93025; transform: scale(1.08); }
-  #interrupt-btn { background: #FFE8E5; border: 1px solid #F5B7B1; border-radius: 20px; padding: 10px 15px; font-weight: bold; color: #A93226; cursor: pointer; }
-  #stop { background: #F0EAE1; border: 1px solid #E8DDD0; border-radius: 20px; padding: 10px 14px; font-weight: bold; color: #2C1810; cursor: pointer; }
+  #interrupt-btn { background: #FFE8E5; border: 1px solid #F5B7B1; border-radius: 20px; padding: 10px 14px; font-weight: bold; color: #A93226; cursor: pointer; font-size: 0.85rem; }
+  #stop { background: #F0EAE1; border: 1px solid #E8DDD0; border-radius: 20px; padding: 10px 14px; font-weight: bold; color: #2C1810; cursor: pointer; font-size: 0.85rem; }
 </style>
 </head>
 <body>
 <header>
-  <span>🎙️ Agente Voz UNICS</span>
+  <span>🎙️ Agente UNICS v3</span>
   <div class="header-actions">
-    <button id="auto-btn" class="hdr-btn" onclick="toggleModoContinuo()" title="Auto: ON envía al hablar; Auto: OFF escribe para revisar y pulsar Enviar">🔁 Auto: OFF</button>
+    <button id="auto-btn" class="hdr-btn" onclick="toggleModoContinuo()">🔁 Auto: OFF</button>
     <button id="cfg-btn" class="hdr-btn" onclick="mostrarConfig()">⚙️ Ajustes</button>
   </div>
 </header>
@@ -47,14 +47,14 @@
 </div>
 
 <div id="chat">
-  <div class="msg ai">Hola. Háblame por el micrófono o escríbeme aquí abajo y te responderé con los datos de tu CRM en vivo.</div>
+  <div class="msg ai">Hola. Toca 🎙️ para dictar y, cuando acabes, pulsa ▶ Enviar.</div>
 </div>
 
-<div id="estado">Toca 🎙️ para hablar o escribe abajo</div>
+<div id="estado">Toca 🎙️ para dictar y luego pulsa ▶ Enviar</div>
 
 <div id="text-bar">
-  <input type="text" id="txt-input" placeholder="Escribe aquí o dicta en Auto: OFF y pulsa Enviar..." oninput="onEscribirManual()" onkeydown="if(event.key==='Enter') enviarTexto()">
-  <button id="send-btn" onclick="enviarTexto()">Enviar</button>
+  <textarea id="txt-input" rows="2" placeholder="Dicta con 🎙️ o escribe aquí y pulsa ▶..." oninput="onEscribirManual()"></textarea>
+  <button id="send-btn" onclick="enviarTexto()">▶ Enviar</button>
 </div>
 
 <footer>
@@ -97,8 +97,8 @@ function toggleModoContinuo() {
   destruirReconocimiento();
   if (!enviando && !hablando) {
     setEstado(modoContinuo
-      ? 'Auto: ON activo. Toca 🎙️ para conversar'
-      : 'Auto: OFF activo. Dicta y pulsa Enviar');
+      ? 'Auto: ON (envía al terminar tu frase)'
+      : 'Auto: OFF (dicta tranquilo y pulsa ▶ Enviar)');
   }
 }
 
@@ -168,7 +168,7 @@ function guardarConfig() {
   localStorage.setItem('UNICS_CRM_VOICE', vozGuardada);
   document.getElementById('setup-box').style.display = 'none';
   desbloquearAudioMovil();
-  pintar("✅ Ajustes guardados. ¡Ya puedes hablar o escribir!", 'ai');
+  pintar("✅ Ajustes guardados.", 'ai');
   hablarTexto("Ajustes guardados.");
 }
 
@@ -189,7 +189,7 @@ function destruirReconocimiento() {
   }
 }
 
-function iniciarEscuchaNueva(esReinicioAutomatico) {
+function iniciarEscuchaNueva() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return alert("Tu navegador no soporta reconocimiento de voz.");
 
@@ -201,58 +201,43 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
   const r = new SR();
   r.lang = 'es-ES';
   r.interimResults = true;
+  r.continuous = !esModoAuto;
   r.maxAlternatives = 1;
 
-  const textoPrevioManual = esModoAuto ? "" : (document.getElementById('txt-input').value || "").trim();
-  let textoDictado = "";
+  const inp = document.getElementById('txt-input');
+  const textoPrevio = esModoAuto ? "" : (inp.value || "").trim();
   let yaEnviadoEnAuto = false;
-
-  function unirConPrevio(dictado) {
-    const d = (dictado || "").trim();
-    if (esModoAuto) return d;
-    if (!textoPrevioManual) return d;
-    if (!d) return textoPrevioManual;
-    if (d.toLowerCase().indexOf(textoPrevioManual.toLowerCase()) === 0) return d;
-    return (textoPrevioManual + " " + d).trim();
-  }
 
   r.onstart = () => {
     if (miId !== sesionEscuchaId) return;
     activo = true;
     document.getElementById('mic').classList.add('on');
-    if (esModoAuto) {
-      document.getElementById('txt-input').value = "";
-    }
-    setEstado(esModoAuto ? '🔴 Escuchando (Auto: ON)...' : '🔴 Dictando (Auto: OFF, no se enviará solo)...');
+    if (esModoAuto) inp.value = "";
+    setEstado(esModoAuto ? '🔴 Escuchando (Auto: ON)...' : '🔴 Dictando... cuando acabes pulsa ▶ Enviar');
   };
 
   r.onresult = (e) => {
     if (miId !== sesionEscuchaId || yaEnviadoEnAuto) return;
-    let finalChunk = "";
-    let interimChunk = "";
+    let sesionFinal = "";
+    let sesionInterim = "";
 
-    for (let i = e.resultIndex; i < e.results.length; i++) {
+    for (let i = 0; i < e.results.length; i++) {
       const part = e.results[i][0].transcript || "";
-      if (e.results[i].isFinal) finalChunk += part;
-      else interimChunk += part;
+      if (e.results[i].isFinal) sesionFinal += part;
+      else sesionInterim += part;
     }
 
-    if (finalChunk.trim()) {
-      textoDictado = (textoDictado + " " + finalChunk).trim();
-    }
-    const candidatoDictado = (textoDictado + " " + interimChunk).trim();
-    const textoCaja = unirConPrevio(candidatoDictado);
-    const inp = document.getElementById('txt-input');
+    const dictadoActual = (sesionFinal + sesionInterim).trim();
+    const textoCompleto = textoPrevio
+      ? (dictadoActual ? textoPrevio + " " + dictadoActual : textoPrevio)
+      : dictadoActual;
 
-    if (textoCaja) {
-      inp.value = textoCaja;
-      setEstado(esModoAuto ? '✍️ ' + textoCaja : '✍️ Listo en caja. Pulsa Enviar cuando quieras');
-    }
+    inp.value = textoCompleto;
+    inp.scrollTop = inp.scrollHeight;
 
-    if (esModoAuto && finalChunk.trim()) {
-      const fraseFinal = unirConPrevio(textoDictado).trim();
-      if (!fraseFinal) return;
+    if (esModoAuto && sesionFinal.trim()) {
       yaEnviadoEnAuto = true;
+      const fraseFinal = sesionFinal.trim();
       inp.value = "";
       destruirReconocimiento();
       enviar(fraseFinal);
@@ -263,21 +248,16 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
     if (miId !== sesionEscuchaId) return;
     activo = false;
     document.getElementById('mic').classList.remove('on');
-    const actualEnCaja = (document.getElementById('txt-input').value || "").trim();
-    if (!esModoAuto && actualEnCaja) {
-      setEstado('Texto listo en caja. Pulsa Enviar');
+    if (!esModoAuto && (inp.value || "").trim()) {
+      setEstado('Texto listo. Pulsa ▶ Enviar o toca 🎙️ para seguir dictando');
       return;
     }
     if (e.error === 'aborted') {
-      setEstado('Toca 🎙️ para hablar o escribe abajo');
+      setEstado('Toca 🎙️ para dictar y luego pulsa ▶ Enviar');
     } else if (e.error === 'no-speech') {
-      if (esReinicioAutomatico && modoContinuo) {
-        setEstado('Auto: ON en pausa. Toca 🎙️ para hablar');
-      } else {
-        setEstado('No te he oído. Toca 🎙️ para hablar');
-      }
+      setEstado('No te he oído. Toca 🎙️ para dictar');
     } else {
-      setEstado('Error de voz (' + e.error + '). Escribe abajo o toca 🎙️');
+      setEstado('Error de voz (' + e.error + '). Puedes escribir abajo');
     }
   };
 
@@ -287,25 +267,18 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
     document.getElementById('mic').classList.remove('on');
     recActual = null;
 
-    const textoFinalDictado = unirConPrevio(textoDictado).trim();
-    const inp = document.getElementById('txt-input');
-
     if (!esModoAuto) {
-      if (textoFinalDictado) {
-        inp.value = textoFinalDictado;
-      }
-      if (!enviando && !hablando) {
-        setEstado((inp.value || "").trim()
-          ? 'Texto listo. Pulsa Enviar cuando quieras'
-          : 'Toca 🎙️ para dictar y luego pulsa Enviar');
-      }
+      setEstado((inp.value || "").trim()
+        ? 'Texto listo. Pulsa ▶ Enviar (o 🎙️ para añadir más)'
+        : 'Toca 🎙️ para dictar y luego pulsa ▶ Enviar');
       return;
     }
 
-    if (!yaEnviadoEnAuto && textoFinalDictado && !enviando) {
+    const pendiente = (inp.value || "").trim();
+    if (!yaEnviadoEnAuto && pendiente && !enviando) {
       yaEnviadoEnAuto = true;
       inp.value = "";
-      enviar(textoFinalDictado);
+      enviar(pendiente);
       return;
     }
     if (!enviando && !hablando) {
@@ -318,7 +291,7 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
     r.start();
   } catch (err) {
     destruirReconocimiento();
-    setEstado('Toca 🎙️ para hablar y luego pulsa Enviar');
+    setEstado('Toca 🎙️ para dictar y luego pulsa ▶ Enviar');
   }
 }
 
@@ -337,7 +310,7 @@ function interrumpirConversacion() {
     actualizarBotonContinuo();
   }
 
-  setEstado('⏹️ Interrumpido. Toca 🎙️ para dictar o pulsa Enviar');
+  setEstado('⏹️ Interrumpido. Toca 🎙️ para dictar o pulsa ▶ Enviar');
 }
 
 function toggleMic() {
@@ -348,15 +321,13 @@ function toggleMic() {
   }
 
   if (activo) {
-    const textoActual = (document.getElementById('txt-input').value || "").trim();
     destruirReconocimiento();
-    setEstado(modoContinuo
-      ? 'Toca 🎙️ para hablar'
-      : (textoActual ? 'Texto listo. Pulsa Enviar' : 'Toca 🎙️ para dictar y luego pulsa Enviar'));
+    const hayTexto = Boolean((document.getElementById('txt-input').value || "").trim());
+    setEstado(hayTexto ? 'Texto listo. Pulsa ▶ Enviar' : 'Toca 🎙️ para dictar');
     return;
   }
 
-  iniciarEscuchaNueva(false);
+  iniciarEscuchaNueva();
 }
 
 function enviarTexto() {
@@ -384,17 +355,12 @@ function silenciarSintesis() {
 function callar() {
   silenciarSintesis();
   if (!enviando && !activo) {
-    setEstado('Toca 🎙️ para hablar o escribe abajo');
+    setEstado('Toca 🎙️ para dictar y luego pulsa ▶ Enviar');
   }
 }
 
 function hablarTexto(textoLimpio) {
-  if (!('speechSynthesis' in window) || !textoLimpio) {
-    if (modoContinuo && !enviando && !activo) {
-      setEstado('Toca 🎙️ para seguir hablando');
-    }
-    return;
-  }
+  if (!('speechSynthesis' in window) || !textoLimpio) return;
   try {
     window.speechSynthesis.cancel();
     window.speechSynthesis.resume();
@@ -413,17 +379,15 @@ function hablarTexto(textoLimpio) {
 
   utter.onend = () => {
     hablando = false;
-    if (modoContinuo && !enviando && !activo) {
-      setEstado('Listo. Toca 🎙️ para tu siguiente turno');
-    } else if (!enviando && !activo) {
-      setEstado('Toca 🎙️ para hablar o escribe abajo');
+    if (!enviando && !activo) {
+      setEstado('Toca 🎙️ para dictar y luego pulsa ▶ Enviar');
     }
   };
 
   utter.onerror = () => {
     hablando = false;
     if (!enviando && !activo) {
-      setEstado('Toca 🎙️ para hablar o escribe abajo');
+      setEstado('Toca 🎙️ para dictar y luego pulsa ▶ Enviar');
     }
   };
 
@@ -432,7 +396,7 @@ function hablarTexto(textoLimpio) {
       window.speechSynthesis.speak(utter);
     } catch (e) {
       hablando = false;
-      setEstado('Toca 🎙️ para hablar o escribe abajo');
+      setEstado('Toca 🎙️ para dictar y luego pulsa ▶ Enviar');
     }
   }, 60);
 }
