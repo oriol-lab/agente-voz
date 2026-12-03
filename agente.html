@@ -12,12 +12,16 @@
   #setup-box input, #setup-box select { padding: 10px; border: 1px solid #E8DDD0; border-radius: 8px; font-size: 0.85rem; width: 100%; box-sizing: border-box; background: #fff; }
   #setup-box button { background: #C4622D; color: #fff; border: none; border-radius: 8px; padding: 10px; font-weight: bold; cursor: pointer; }
   #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .msg { max-width: 85%; padding: 12px 15px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; }
+  .msg { max-width: 85%; padding: 12px 15px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; white-space: pre-wrap; }
   .ai { background: #fff; border: 1px solid #E8DDD0; align-self: flex-start; border-bottom-left-radius: 4px; }
   .me { background: #C4622D; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
   #estado { text-align: center; font-size: 0.85rem; color: #C4622D; font-weight: bold; padding: 6px; min-height: 24px; }
-  footer { background: #fff; border-top: 1px solid #E8DDD0; padding: 16px; display: flex; justify-content: center; align-items: center; gap: 16px; }
-  #mic { width: 74px; height: 74px; border-radius: 50%; border: none; background: #C4622D; color: #fff; font-size: 2rem; cursor: pointer; box-shadow: 0 4px 14px rgba(196,98,45,0.4); }
+  #text-bar { background: #FAF7F2; border-top: 1px solid #E8DDD0; padding: 10px 14px; display: flex; gap: 8px; align-items: center; }
+  #txt-input { flex: 1; padding: 11px 14px; border: 1px solid #D8C9B8; border-radius: 22px; font-size: 0.95rem; background: #fff; color: #2C1810; outline: none; }
+  #txt-input:focus { border-color: #C4622D; }
+  #send-btn { background: #2C1810; color: #fff; border: none; border-radius: 22px; padding: 11px 16px; font-weight: bold; font-size: 0.9rem; cursor: pointer; }
+  footer { background: #fff; border-top: 1px solid #E8DDD0; padding: 14px 16px; display: flex; justify-content: center; align-items: center; gap: 16px; }
+  #mic { width: 70px; height: 70px; border-radius: 50%; border: none; background: #C4622D; color: #fff; font-size: 1.9rem; cursor: pointer; box-shadow: 0 4px 14px rgba(196,98,45,0.4); }
   #mic.on { background: #D93025; transform: scale(1.08); }
   #stop { background: #F0EAE1; border: 1px solid #E8DDD0; border-radius: 20px; padding: 10px 16px; font-weight: bold; color: #2C1810; cursor: pointer; }
 </style>
@@ -37,9 +41,15 @@
 </div>
 
 <div id="chat">
-  <div class="msg ai">Hola. Toca el micrófono, háblame y te responderé con los datos de tu CRM en vivo.</div>
+  <div class="msg ai">Hola. Háblame por el micrófono o escríbeme aquí abajo y te responderé con los datos de tu CRM en vivo.</div>
 </div>
-<div id="estado">Toca 🎙️ para hablar</div>
+<div id="estado">Toca 🎙️ para hablar o escribe abajo</div>
+
+<div id="text-bar">
+  <input type="text" id="txt-input" placeholder="Escribe aquí si prefieres teclear..." onkeydown="if(event.key==='Enter') enviarTexto()">
+  <button id="send-btn" onclick="enviarTexto()">Enviar</button>
+</div>
+
 <footer>
   <button id="mic" onclick="toggleMic()">🎙️</button>
   <button id="stop" onclick="callar()">🔇 Callar</button>
@@ -62,7 +72,6 @@ function cargarVoces() {
   const sel = document.getElementById('voice-select');
   sel.innerHTML = '';
 
-  // Priorizar voces naturales/neuronales gratuitas
   vocesEs.sort((a, b) => {
     const score = (v) => {
       const n = v.name.toLowerCase();
@@ -111,7 +120,7 @@ function guardarConfig() {
   localStorage.setItem('UNICS_CRM_URL', val);
   localStorage.setItem('UNICS_CRM_VOICE', vozGuardada);
   document.getElementById('setup-box').style.display = 'none';
-  pintar("✅ Ajustes guardados. ¡Prueba a hablarme ahora!", 'ai');
+  pintar("✅ Ajustes guardados. ¡Ya puedes hablar o escribir!", 'ai');
 }
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -134,9 +143,22 @@ function toggleMic() {
   activo ? rec.stop() : rec.start();
 }
 
+function enviarTexto() {
+  callar();
+  const inp = document.getElementById('txt-input');
+  const texto = inp.value.trim();
+  if (!texto) return;
+  if (!urlCRM) {
+    document.getElementById('setup-box').style.display = 'flex';
+    return;
+  }
+  inp.value = '';
+  enviar(texto);
+}
+
 function callar() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  document.getElementById('estado').innerText = 'Toca 🎙️ para hablar';
+  document.getElementById('estado').innerText = 'Toca 🎙️ para hablar o escribe abajo';
 }
 
 function pintar(txt, cls) {
@@ -164,7 +186,7 @@ async function enviar(texto) {
     voz.lang = elegida ? elegida.lang : 'es-ES';
     voz.rate = 1.02;
     voz.onstart = () => document.getElementById('estado').innerText = '🔊 Hablando...';
-    voz.onend = () => document.getElementById('estado').innerText = 'Toca 🎙️ para hablar';
+    voz.onend = () => document.getElementById('estado').innerText = 'Toca 🎙️ para hablar o escribe abajo';
     window.speechSynthesis.speak(voz);
   } catch (err) {
     pintar("Error de conexión: " + err.message, 'ai');
