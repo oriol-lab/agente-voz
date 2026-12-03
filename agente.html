@@ -98,7 +98,7 @@ function toggleModoContinuo() {
   if (!enviando && !hablando) {
     setEstado(modoContinuo
       ? 'Auto: ON activo. Toca 🎙️ para conversar'
-      : 'Auto: OFF activo. Toca 🎙️ para dictar y luego pulsa Enviar');
+      : 'Auto: OFF activo. Dicta y pulsa Enviar');
   }
 }
 
@@ -196,28 +196,38 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
   destruirReconocimiento();
   silenciarSintesis();
 
+  const esModoAuto = Boolean(modoContinuo);
   const miId = ++sesionEscuchaId;
   const r = new SR();
   r.lang = 'es-ES';
   r.interimResults = true;
   r.maxAlternatives = 1;
 
-  let textoAcumulado = "";
-  let ultimoMostrado = "";
-  let yaProcesadoEnEstaSesion = false;
+  const textoPrevioManual = esModoAuto ? "" : (document.getElementById('txt-input').value || "").trim();
+  let textoDictado = "";
+  let yaEnviadoEnAuto = false;
+
+  function unirConPrevio(dictado) {
+    const d = (dictado || "").trim();
+    if (esModoAuto) return d;
+    if (!textoPrevioManual) return d;
+    if (!d) return textoPrevioManual;
+    if (d.toLowerCase().indexOf(textoPrevioManual.toLowerCase()) === 0) return d;
+    return (textoPrevioManual + " " + d).trim();
+  }
 
   r.onstart = () => {
     if (miId !== sesionEscuchaId) return;
     activo = true;
     document.getElementById('mic').classList.add('on');
-    if (modoContinuo) {
+    if (esModoAuto) {
       document.getElementById('txt-input').value = "";
     }
-    setEstado('🔴 Escuchando...');
+    setEstado(esModoAuto ? '🔴 Escuchando (Auto: ON)...' : '🔴 Dictando (Auto: OFF, no se enviará solo)...');
   };
 
   r.onresult = (e) => {
-    if (miId !== sesionEscuchaId || yaProcesadoEnEstaSesion) return;
+    if (miId !== sesionEscuchaId || yaEnviadoEnAuto) return;
     let finalChunk = "";
     let interimChunk = "";
 
@@ -228,27 +238,24 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
     }
 
     if (finalChunk.trim()) {
-      textoAcumulado = (textoAcumulado + " " + finalChunk).trim();
+      textoDictado = (textoDictado + " " + finalChunk).trim();
     }
-    const enVivo = (textoAcumulado + " " + interimChunk).trim();
-    if (enVivo) {
-      ultimoMostrado = enVivo;
-      document.getElementById('txt-input').value = enVivo;
-      setEstado('✍️ ' + enVivo);
+    const candidatoDictado = (textoDictado + " " + interimChunk).trim();
+    const textoCaja = unirConPrevio(candidatoDictado);
+    const inp = document.getElementById('txt-input');
+
+    if (textoCaja) {
+      inp.value = textoCaja;
+      setEstado(esModoAuto ? '✍️ ' + textoCaja : '✍️ Listo en caja. Pulsa Enviar cuando quieras');
     }
 
-    if (finalChunk.trim()) {
-      const fraseFinal = textoAcumulado.trim();
-      yaProcesadoEnEstaSesion = true;
+    if (esModoAuto && finalChunk.trim()) {
+      const fraseFinal = unirConPrevio(textoDictado).trim();
+      if (!fraseFinal) return;
+      yaEnviadoEnAuto = true;
+      inp.value = "";
       destruirReconocimiento();
-
-      if (modoContinuo) {
-        document.getElementById('txt-input').value = "";
-        enviar(fraseFinal);
-      } else {
-        document.getElementById('txt-input').value = fraseFinal;
-        setEstado('Listo para revisar. Pulsa Enviar o toca 🎙️ para añadir');
-      }
+      enviar(fraseFinal);
     }
   };
 
@@ -256,6 +263,11 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
     if (miId !== sesionEscuchaId) return;
     activo = false;
     document.getElementById('mic').classList.remove('on');
+    const actualEnCaja = (document.getElementById('txt-input').value || "").trim();
+    if (!esModoAuto && actualEnCaja) {
+      setEstado('Texto listo en caja. Pulsa Enviar');
+      return;
+    }
     if (e.error === 'aborted') {
       setEstado('Toca 🎙️ para hablar o escribe abajo');
     } else if (e.error === 'no-speech') {
@@ -273,25 +285,31 @@ function iniciarEscuchaNueva(esReinicioAutomatico) {
     if (miId !== sesionEscuchaId) return;
     activo = false;
     document.getElementById('mic').classList.remove('on');
-    const pendiente = (textoAcumulado || ultimoMostrado || "").trim();
     recActual = null;
 
-    if (!yaProcesadoEnEstaSesion && pendiente && !enviando) {
-      yaProcesadoEnEstaSesion = true;
-      if (modoContinuo) {
-        document.getElementById('txt-input').value = "";
-        enviar(pendiente);
-        return;
-      } else {
-        document.getElementById('txt-input').value = pendiente;
-        setEstado('Listo para revisar. Pulsa Enviar o toca 🎙️ para añadir');
-        return;
+    const textoFinalDictado = unirConPrevio(textoDictado).trim();
+    const inp = document.getElementById('txt-input');
+
+    if (!esModoAuto) {
+      if (textoFinalDictado) {
+        inp.value = textoFinalDictado;
       }
+      if (!enviando && !hablando) {
+        setEstado((inp.value || "").trim()
+          ? 'Texto listo. Pulsa Enviar cuando quieras'
+          : 'Toca 🎙️ para dictar y luego pulsa Enviar');
+      }
+      return;
+    }
+
+    if (!yaEnviadoEnAuto && textoFinalDictado && !enviando) {
+      yaEnviadoEnAuto = true;
+      inp.value = "";
+      enviar(textoFinalDictado);
+      return;
     }
     if (!enviando && !hablando) {
-      setEstado(modoContinuo
-        ? 'Toca 🎙️ para hablar (o activa Auto: OFF para revisar antes de enviar)'
-        : 'Toca 🎙️ para hablar o escribe abajo');
+      setEstado('Toca 🎙️ para hablar');
     }
   };
 
@@ -330,8 +348,11 @@ function toggleMic() {
   }
 
   if (activo) {
+    const textoActual = (document.getElementById('txt-input').value || "").trim();
     destruirReconocimiento();
-    setEstado(modoContinuo ? 'Toca 🎙️ para hablar' : 'Revisa el texto y pulsa Enviar');
+    setEstado(modoContinuo
+      ? 'Toca 🎙️ para hablar'
+      : (textoActual ? 'Texto listo. Pulsa Enviar' : 'Toca 🎙️ para dictar y luego pulsa Enviar'));
     return;
   }
 
