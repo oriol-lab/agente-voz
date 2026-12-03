@@ -33,7 +33,7 @@
 <header>
   <span>🎙️ Agente Voz UNICS</span>
   <div class="header-actions">
-    <button id="auto-btn" class="hdr-btn" onclick="toggleModoContinuo()" title="Conversación continua">🔁 Auto: OFF</button>
+    <button id="auto-btn" class="hdr-btn" onclick="toggleModoContinuo()" title="Auto: ON envía al hablar; Auto: OFF escribe para revisar y pulsar Enviar">🔁 Auto: OFF</button>
     <button id="cfg-btn" class="hdr-btn" onclick="mostrarConfig()">⚙️ Ajustes</button>
   </div>
 </header>
@@ -53,7 +53,7 @@
 <div id="estado">Toca 🎙️ para hablar o escribe abajo</div>
 
 <div id="text-bar">
-  <input type="text" id="txt-input" placeholder="Escribe aquí si prefieres teclear..." oninput="onEscribirManual()" onkeydown="if(event.key==='Enter') enviarTexto()">
+  <input type="text" id="txt-input" placeholder="Escribe aquí o dicta en Auto: OFF y pulsa Enviar..." oninput="onEscribirManual()" onkeydown="if(event.key==='Enter') enviarTexto()">
   <button id="send-btn" onclick="enviarTexto()">Enviar</button>
 </div>
 
@@ -94,9 +94,11 @@ function toggleModoContinuo() {
   modoContinuo = !modoContinuo;
   localStorage.setItem('UNICS_CRM_AUTO', modoContinuo ? '1' : '0');
   actualizarBotonContinuo();
-  if (!modoContinuo) {
-    destruirReconocimiento();
-    if (!enviando && !hablando) setEstado('Toca 🎙️ para hablar o escribe abajo');
+  destruirReconocimiento();
+  if (!enviando && !hablando) {
+    setEstado(modoContinuo
+      ? 'Auto: ON activo. Toca 🎙️ para conversar'
+      : 'Auto: OFF activo. Toca 🎙️ para dictar y luego pulsa Enviar');
   }
 }
 
@@ -187,7 +189,7 @@ function destruirReconocimiento() {
   }
 }
 
-function iniciarEscuchaNueva() {
+function iniciarEscuchaNueva(esReinicioAutomatico) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return alert("Tu navegador no soporta reconocimiento de voz.");
 
@@ -202,18 +204,20 @@ function iniciarEscuchaNueva() {
 
   let textoAcumulado = "";
   let ultimoMostrado = "";
-  let yaEnviadoEnEstaSesion = false;
+  let yaProcesadoEnEstaSesion = false;
 
   r.onstart = () => {
     if (miId !== sesionEscuchaId) return;
     activo = true;
     document.getElementById('mic').classList.add('on');
-    document.getElementById('txt-input').value = "";
+    if (modoContinuo) {
+      document.getElementById('txt-input').value = "";
+    }
     setEstado('🔴 Escuchando...');
   };
 
   r.onresult = (e) => {
-    if (miId !== sesionEscuchaId || yaEnviadoEnEstaSesion) return;
+    if (miId !== sesionEscuchaId || yaProcesadoEnEstaSesion) return;
     let finalChunk = "";
     let interimChunk = "";
 
@@ -235,10 +239,16 @@ function iniciarEscuchaNueva() {
 
     if (finalChunk.trim()) {
       const fraseFinal = textoAcumulado.trim();
-      yaEnviadoEnEstaSesion = true;
-      document.getElementById('txt-input').value = "";
+      yaProcesadoEnEstaSesion = true;
       destruirReconocimiento();
-      enviar(fraseFinal);
+
+      if (modoContinuo) {
+        document.getElementById('txt-input').value = "";
+        enviar(fraseFinal);
+      } else {
+        document.getElementById('txt-input').value = fraseFinal;
+        setEstado('Listo para revisar. Pulsa Enviar o toca 🎙️ para añadir');
+      }
     }
   };
 
@@ -249,7 +259,11 @@ function iniciarEscuchaNueva() {
     if (e.error === 'aborted') {
       setEstado('Toca 🎙️ para hablar o escribe abajo');
     } else if (e.error === 'no-speech') {
-      setEstado('No te he oído. Toca 🎙️ para hablar');
+      if (esReinicioAutomatico && modoContinuo) {
+        setEstado('Auto: ON en pausa. Toca 🎙️ para hablar');
+      } else {
+        setEstado('No te he oído. Toca 🎙️ para hablar');
+      }
     } else {
       setEstado('Error de voz (' + e.error + '). Escribe abajo o toca 🎙️');
     }
@@ -260,16 +274,24 @@ function iniciarEscuchaNueva() {
     activo = false;
     document.getElementById('mic').classList.remove('on');
     const pendiente = (textoAcumulado || ultimoMostrado || "").trim();
-    document.getElementById('txt-input').value = "";
     recActual = null;
 
-    if (!yaEnviadoEnEstaSesion && pendiente && !enviando) {
-      yaEnviadoEnEstaSesion = true;
-      enviar(pendiente);
-      return;
+    if (!yaProcesadoEnEstaSesion && pendiente && !enviando) {
+      yaProcesadoEnEstaSesion = true;
+      if (modoContinuo) {
+        document.getElementById('txt-input').value = "";
+        enviar(pendiente);
+        return;
+      } else {
+        document.getElementById('txt-input').value = pendiente;
+        setEstado('Listo para revisar. Pulsa Enviar o toca 🎙️ para añadir');
+        return;
+      }
     }
     if (!enviando && !hablando) {
-      setEstado('Toca 🎙️ para hablar o escribe abajo');
+      setEstado(modoContinuo
+        ? 'Toca 🎙️ para hablar (o activa Auto: OFF para revisar antes de enviar)'
+        : 'Toca 🎙️ para hablar o escribe abajo');
     }
   };
 
@@ -278,7 +300,7 @@ function iniciarEscuchaNueva() {
     r.start();
   } catch (err) {
     destruirReconocimiento();
-    setEstado('Toca 🎙️ para hablar o escribe abajo');
+    setEstado('Toca 🎙️ para hablar y luego pulsa Enviar');
   }
 }
 
@@ -297,8 +319,7 @@ function interrumpirConversacion() {
     actualizarBotonContinuo();
   }
 
-  document.getElementById('txt-input').value = "";
-  setEstado('⏹️ Interrumpido. Toca 🎙️ para dictar');
+  setEstado('⏹️ Interrumpido. Toca 🎙️ para dictar o pulsa Enviar');
 }
 
 function toggleMic() {
@@ -310,12 +331,11 @@ function toggleMic() {
 
   if (activo) {
     destruirReconocimiento();
-    document.getElementById('txt-input').value = "";
-    setEstado('Toca 🎙️ para hablar o escribe abajo');
+    setEstado(modoContinuo ? 'Toca 🎙️ para hablar' : 'Revisa el texto y pulsa Enviar');
     return;
   }
 
-  iniciarEscuchaNueva();
+  iniciarEscuchaNueva(false);
 }
 
 function enviarTexto() {
@@ -349,7 +369,9 @@ function callar() {
 
 function hablarTexto(textoLimpio) {
   if (!('speechSynthesis' in window) || !textoLimpio) {
-    if (modoContinuo && !enviando && !activo) iniciarEscuchaNueva();
+    if (modoContinuo && !enviando && !activo) {
+      setEstado('Toca 🎙️ para seguir hablando');
+    }
     return;
   }
   try {
@@ -371,10 +393,7 @@ function hablarTexto(textoLimpio) {
   utter.onend = () => {
     hablando = false;
     if (modoContinuo && !enviando && !activo) {
-      setTimeout(() => {
-        if (!modoContinuo || enviando || activo || hablando) return;
-        iniciarEscuchaNueva();
-      }, 300);
+      setEstado('Listo. Toca 🎙️ para tu siguiente turno');
     } else if (!enviando && !activo) {
       setEstado('Toca 🎙️ para hablar o escribe abajo');
     }
@@ -382,12 +401,7 @@ function hablarTexto(textoLimpio) {
 
   utter.onerror = () => {
     hablando = false;
-    if (modoContinuo && !enviando && !activo) {
-      setTimeout(() => {
-        if (!modoContinuo || enviando || activo || hablando) return;
-        iniciarEscuchaNueva();
-      }, 300);
-    } else if (!enviando && !activo) {
+    if (!enviando && !activo) {
       setEstado('Toca 🎙️ para hablar o escribe abajo');
     }
   };
